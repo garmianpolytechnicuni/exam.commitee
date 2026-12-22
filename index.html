@@ -279,8 +279,6 @@ function exportXlsx(){const g=stage(),d=dept();if(!g)return;const subs=g.subs,H=
  g.st.forEach((s,i)=>raw.push([i+1,s.c,{v:s.n,s:3},...subs.flatMap(u=>{const m=s.m[u.id]||{};return["a","r1","r2"].map(f=>has(m[f])?m[f]:"")})]));
  const wl=[6,18,34],blob=buildXlsx([
   {name:"هەموو وانەکان",rows:r1,merges:m1,freeze:[4,2],widths:[6,18,34,9,...subs.flatMap(()=>[9,11]),16]},
-  {name:"ئاستی خولی ١",rows:lvl("r1"),freeze:[3,1],widths:[...wl,...subs.map(()=>16)]},
-  {name:"ئاستی خولی ٢",rows:lvl("r2"),freeze:[3,1],widths:[...wl,...subs.map(()=>16)]},
   {name:"نمرە خاوەکان",rows:raw,merges:m3,freeze:[3,2],widths:[...wl,...subs.flatMap(()=>[12,14,14])]}]);
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`نمرەکان - ${d.name} - ${g.name}.xlsx`.replace(/[\\\/:*?"<>|]/g,"-");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 
@@ -325,7 +323,7 @@ function render(){
  $("#top").innerHTML=(adm?`<b>ئەدمین</b> بەش: <select onchange="di=+this.value;gi=sub=0;render()">${opts(DB.depts,di)}</select>`:`<b>بەشی ${esc(d.name)}</b>`)+(d?` قۆناغ: <select onchange="gi=+this.value;sub=0;render()">${opts(d.stages,gi)}</select>`:"")+
   `<button onclick="refresh()">نوێکردنەوە</button><button onclick="queue.then(logout)">چوونەدەرەوە</button>`;
  const tabs=adm?["خوێندکاران","داخلکردنی نمرە","هەموو وانەکان","ئاستی خولی ١","ئاستی خولی ٢","بەڕێوەبردن","کارتی ئەنجام","تەختەی دانیشتن"]:["داخلکردنی نمرە"];
- $("#nav").innerHTML=tabs.map((t,i)=>`<button class="${i==tab?"on":""}" onclick="tab=${i};render()">${t}</button>`).join("");
+ $("#nav").innerHTML=tabs.map((t,i)=>i==3||i==4?"":`<button class="${i==tab?"on":""}" onclick="tab=${i};render()">${t}</button>`).join("");
  const view=adm?tab:1,title=d&&g?`${esc(d.name)} - ${esc(g.name)}`:"";let h="";
  document.body.classList.toggle("cards",view==6&&!!g);document.body.classList.toggle("official",view==2&&!!g);document.body.classList.toggle("seat",view==7&&!!g);
  let pg=document.getElementById("pg");if(!pg){pg=document.createElement("style");pg.id="pg";document.head.appendChild(pg)}
