@@ -93,7 +93,7 @@ const has=v=>v!==undefined&&v!=="";
 const level=v=>!has(v)?"":v<50?"کەوتوو":v<60?"پەسەند":v<70?"ناوەند":v<80?"باش":v<90?"زۆر باش":"تازیار";
 const WU="سفر یەک دوو سێ چوار پێنج شەش حەوت هەشت نۆ دە یازدە دوازدە سێزدە چواردە پازدە شازدە حەڤدە هەژدە نۆزدە".split(" "),WT=["","","بیست","سی","چل","پەنجا","شەست","حەفتا","هەشتا","نەوەد"];
 const intWords=n=>n<20?WU[n]:n==100?"سەد":WT[n/10|0]+(n%10?" و "+WU[n%10]:"");
-function words(v){if(!has(v))return"";const i=Math.floor(v+1e-9),fr=Math.round((v-i)*100);return"تەنها "+intWords(i)+(fr?" پۆینت "+(fr<10?"سفر ":"")+intWords(fr):"")}
+function words(v){if(!has(v))return"";const x=(Math.round(v*100)/100).toFixed(2),[i,fr]=x.split(".");return"تەنها "+intWords(+i)+(fr=="00"?"":" پۆینت "+(fr[1]=="0"?WU[+fr[0]]:fr[0]=="0"?"سفر "+WU[+fr[1]]:intWords(+fr)))}
 const lv=v=>`<td class="${has(v)&&v<50?"f":""}">${level(v)}</td>`;
 const table=(h,b)=>`<div class="wrap"><table><thead>${h}</thead><tbody>${b}</tbody></table></div>`;
 const printBtn=`<button onclick="print()">چاپ / PDF</button>`;
