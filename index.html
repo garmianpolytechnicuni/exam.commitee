@@ -285,21 +285,21 @@ function exportXlsx(){const g=stage(),d=dept();if(!g)return;const subs=g.subs,H=
 
 /* ---- Drop و کەوتووەکان ---- */
 let dropF={d:"all",g:"all",k:"all"};
-function dropsOf(ds,gName,kind){const out=[];ds.forEach(d=>d.stages.forEach(g=>{if(gName!="all"&&g.name!=gName)return;g.st.forEach(s=>g.subs.forEach(u=>{const st=stat(s,u);if(st&&(kind=="all"||kind==st.k))out.push({d,g,s,u,k:st.k,v:st.v})}))}));return out}
-const dropW=[6,16,14,16,34,26,46,10];
-const dropRowsX=L=>[["ژ","بەش","قۆناغ","کۆد","ناوی خوێندکار","وانە","حاڵەت","نمرە"].map(t=>({v:t,s:1})),...L.map((x,i)=>[i+1,x.d.name,x.g.name,x.s.c,{v:x.s.n,s:3},x.u.name,{v:STAT[x.k],s:x.k=="r1"?2:4},x.v])];
+function dropsOf(ds,gName,kind){const out=[];ds.forEach(d=>d.stages.forEach(g=>{if(gName!="all"&&g.name!=gName)return;g.st.forEach(s=>g.subs.forEach(u=>{const st=stat(s,u);if(st&&(kind=="all"||kind==st.k))out.push({d,g,s,u,k:st.k,v:st.v,a:annualRaw(s,u)})}))}));return out}
+const dropW=[6,16,14,16,34,26,46,12,10];
+const dropRowsX=L=>[["ژ","بەش","قۆناغ","کۆد","ناوی خوێندکار","وانە","حاڵەت","تێکڕای ساڵانە","نمرە"].map(t=>({v:t,s:1})),...L.map((x,i)=>[i+1,x.d.name,x.g.name,x.s.c,{v:x.s.n,s:3},x.u.name,{v:STAT[x.k],s:x.k=="r1"?2:4},x.a+" / "+scaleOf(x.u,"a"),x.v])];
 const dropList=()=>dropsOf(DB.depts.filter(d=>dropF.d=="all"||d.id==dropF.d),dropF.g,dropF.k);
 function dropsView(){const L=dropList(),all=dropsOf(DB.depts,"all","all"),cnt=k=>all.filter(x=>x.k==k).length;
  const names=[...new Set(DB.depts.flatMap(d=>d.stages.map(g=>g.name)))],o=(v,t,cur)=>`<option value="${esc(v)}" ${cur==v?"selected":""}>${esc(t)}</option>`;
  let body="",key="",n=0;
- L.forEach(x=>{const k=x.d.id+x.g.id;if(k!=key){key=k;n=0;body+=`<tr><td colspan=6 style="background:#d9ebee;font-weight:bold;text-align:right">بەشی ${esc(x.d.name)} - ${esc(x.g.name)}</td></tr>`}
-  body+=`<tr><td>${++n}</td><td>${esc(x.s.c)}</td><td class="n">${esc(x.s.n)}</td><td>${esc(x.u.name)}</td><td class="${x.k=="r1"?"w":"f"}">${esc(STAT[x.k])}</td><td>${x.v} / ${x.k=="drop"?scaleOf(x.u,"a"):100}</td></tr>`});
+ L.forEach(x=>{const k=x.d.id+x.g.id;if(k!=key){key=k;n=0;body+=`<tr><td colspan=7 style="background:#d9ebee;font-weight:bold;text-align:right">بەشی ${esc(x.d.name)} - ${esc(x.g.name)}</td></tr>`}
+  body+=`<tr><td>${++n}</td><td>${esc(x.s.c)}</td><td class="n">${esc(x.s.n)}</td><td>${esc(x.u.name)}</td><td class="${x.k=="r1"?"w":"f"}">${esc(STAT[x.k])}</td><td><b>${x.a} / ${scaleOf(x.u,"a")}</b></td><td>${x.v} / ${x.k=="drop"?scaleOf(x.u,"a"):100}</td></tr>`});
  return`<div class="bar">${printBtn}<button onclick="exportDrops()">Excel</button>
   <label>بەش: <select onchange="dropF.d=this.value;render()">${o("all","هەموو بەشەکان",dropF.d)}${DB.depts.map(d=>o(d.id,d.name,dropF.d)).join("")}</select></label>
   <label>قۆناغ: <select onchange="dropF.g=this.value;render()">${o("all","هەموو قۆناغەکان",dropF.g)}${names.map(n=>o(n,n,dropF.g)).join("")}</select></label>
   <label>جۆر: <select onchange="dropF.k=this.value;render()">${o("all","هەموو",dropF.k)}${o("drop","Drop",dropF.k)}${o("r1","کەوتووی خولی ١ (چاوەڕێی خولی ٢)",dropF.k)}${o("r2","کەوتووی خولی ٢ ("+NEXT+")",dropF.k)}</select></label></div>
  <div class="hint">گشتی: Drop <b>${cnt("drop")}</b> - کەوتووی خولی ١ <b>${cnt("r1")}</b> - کەوتووی خولی ٢ <b>${cnt("r2")}</b>. هەر ڕیزێک یەک وانەیە. Drop: تێکڕای ساڵانە (وەک داخڵکراوە) لە ${DROP} کەمتر.</div>
- <h2>لیستی Drop و کەوتووەکان</h2>`+(L.length?table("<tr><th>ژ</th><th>کۆد</th><th>ناوی خوێندکار</th><th>وانە</th><th>حاڵەت</th><th>نمرە</th></tr>",body):"<p>هیچ خوێندکارێک نییە.</p>")}
+ <h2>لیستی Drop و کەوتووەکان</h2>`+(L.length?table("<tr><th>ژ</th><th>کۆد</th><th>ناوی خوێندکار</th><th>وانە</th><th>حاڵەت</th><th>تێکڕای ساڵانە</th><th>نمرە</th></tr>",body):"<p>هیچ خوێندکارێک نییە.</p>")}
 function exportDrops(){const blob=buildXlsx([{name:"Drop و کەوتووەکان",rows:dropRowsX(dropList()),freeze:[0,1],widths:dropW}]);
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Drop و کەوتووەکان.xlsx";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 
