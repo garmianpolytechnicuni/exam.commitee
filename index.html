@@ -293,12 +293,12 @@ function dropsView(){const L=dropList(),all=dropsOf(DB.depts,"all","all"),cnt=k=
  const names=[...new Set(DB.depts.flatMap(d=>d.stages.map(g=>g.name)))],o=(v,t,cur)=>`<option value="${esc(v)}" ${cur==v?"selected":""}>${esc(t)}</option>`;
  let body="",key="",n=0;
  L.forEach(x=>{const k=x.d.id+x.g.id;if(k!=key){key=k;n=0;body+=`<tr><td colspan=6 style="background:#d9ebee;font-weight:bold;text-align:right">بەشی ${esc(x.d.name)} - ${esc(x.g.name)}</td></tr>`}
-  body+=`<tr><td>${++n}</td><td>${esc(x.s.c)}</td><td class="n">${esc(x.s.n)}</td><td>${esc(x.u.name)}</td><td class="${x.k=="r1"?"w":"f"}">${esc(STAT[x.k])}</td><td>${x.v} / ${x.k=="drop"?50:100}</td></tr>`});
+  body+=`<tr><td>${++n}</td><td>${esc(x.s.c)}</td><td class="n">${esc(x.s.n)}</td><td>${esc(x.u.name)}</td><td class="${x.k=="r1"?"w":"f"}">${esc(STAT[x.k])}</td><td>${x.v} / ${x.k=="drop"?scaleOf(x.u,"a"):100}</td></tr>`});
  return`<div class="bar">${printBtn}<button onclick="exportDrops()">Excel</button>
   <label>بەش: <select onchange="dropF.d=this.value;render()">${o("all","هەموو بەشەکان",dropF.d)}${DB.depts.map(d=>o(d.id,d.name,dropF.d)).join("")}</select></label>
   <label>قۆناغ: <select onchange="dropF.g=this.value;render()">${o("all","هەموو قۆناغەکان",dropF.g)}${names.map(n=>o(n,n,dropF.g)).join("")}</select></label>
   <label>جۆر: <select onchange="dropF.k=this.value;render()">${o("all","هەموو",dropF.k)}${o("drop","Drop",dropF.k)}${o("r1","کەوتووی خولی ١ (چاوەڕێی خولی ٢)",dropF.k)}${o("r2","کەوتووی خولی ٢ ("+NEXT+")",dropF.k)}</select></label></div>
- <div class="hint">گشتی: Drop <b>${cnt("drop")}</b> - کەوتووی خولی ١ <b>${cnt("r1")}</b> - کەوتووی خولی ٢ <b>${cnt("r2")}</b>. هەر ڕیزێک یەک وانەیە. Drop: تێکڕای ساڵانە لە ${DROP} کەمتر (لەسەر ٥٠).</div>
+ <div class="hint">گشتی: Drop <b>${cnt("drop")}</b> - کەوتووی خولی ١ <b>${cnt("r1")}</b> - کەوتووی خولی ٢ <b>${cnt("r2")}</b>. هەر ڕیزێک یەک وانەیە. Drop: تێکڕای ساڵانە (وەک داخڵکراوە) لە ${DROP} کەمتر.</div>
  <h2>لیستی Drop و کەوتووەکان</h2>`+(L.length?table("<tr><th>ژ</th><th>کۆد</th><th>ناوی خوێندکار</th><th>وانە</th><th>حاڵەت</th><th>نمرە</th></tr>",body):"<p>هیچ خوێندکارێک نییە.</p>")}
 function exportDrops(){const blob=buildXlsx([{name:"Drop و کەوتووەکان",rows:dropRowsX(dropList()),freeze:[0,1],widths:dropW}]);
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Drop و کەوتووەکان.xlsx";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
@@ -312,10 +312,11 @@ const half=(u,f,v)=>scaleOf(u,f)==100?v/2:v;
 // Drop: تێکڕای ساڵانە (لەسەر ٥٠) کەمتر لە سنووری Drop
 let DROP=20;const NEXT="ساڵی داهاتوو تەنها تاقیکردنەوە ئەنجام دەدات";
 const annual50=(s,u)=>{const m=s.m[u.id]||{};return has(m.a)?half(u,"a",m.a):null};
-const isDrop=(s,u)=>{const a=annual50(s,u);return a!==null&&a<DROP};
+const annualRaw=(s,u)=>{const m=s.m[u.id]||{};return has(m.a)?Number(m.a):null};
+const isDrop=(s,u)=>{const a=annualRaw(s,u);return a!==null&&a<DROP};
 const total=(s,u,f)=>{const m=s.m[u.id]||{};return has(m.a)&&has(m[f])&&!isDrop(s,u)?r2(half(u,"a",m.a)+half(u,f,m[f])):""};
 // حاڵەتی خوێندکار لە وانەیەکدا: drop / r1 (کەوتووی خولی ١، چاوەڕێی خولی ٢) / r2 (کەوتووی خولی ٢)
-function stat(s,u){if(isDrop(s,u))return{k:"drop",v:annual50(s,u)};
+function stat(s,u){if(isDrop(s,u))return{k:"drop",v:annualRaw(s,u)};
  const t1=total(s,u,"r1");if(!has(t1)||t1>=50)return null;
  const t2=total(s,u,"r2");if(!has(t2))return{k:"r1",v:t1};
  return t2<50?{k:"r2",v:t2}:null}
@@ -346,7 +347,7 @@ function average(s,subs,final){
 const avgCell=r=>r.v!==undefined?`<td class="avg"><b>${r.v}</b><br><small>${level(r.v)}</small></td>`:`<td class="${r.t=="کەوتوو"||r.t=="Drop"?"f":""}">${esc(r.t)}${r.t=="کەوتوو"?`<small style="display:block;white-space:normal;min-width:110px">${NEXT}</small>`:""}</td>`;
 const sumE=subs=>subs.reduce((t,u)=>t+E(u),0);
 const ectsNote=subs=>{const t=sumE(subs);return`کۆی ECTS: <b>${t}</b> ${t!=30?'<b style="color:#b23a2b">(بەگوێرەی ڕێنمایی دەبێت ٣٠ بێت. معدل لەسەر کۆی ECTSی ئەم وانانە حیساب دەکرێت)</b>':""}`}
-function setDrop(v){const n=Number(String(v).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace('٫','.'));if(isNaN(n)||n<0||n>50){alert('سنوورەکە دەبێت ٠ تا ٥٠ بێت');return render()}DROP=n;send({op:'setDrop',v:n});render()}
+function setDrop(v){const n=Number(String(v).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace('٫','.'));if(isNaN(n)||n<0||n>100){alert('سنوورەکە دەبێت ٠ تا ١٠٠ بێت');return render()}DROP=n;send({op:'setDrop',v:n});render()}
 function setScale(f,v){const u=stage().subs[sub];if(stage().st.some(s=>has(s.m[u.id]?.[f])&&s.m[u.id][f]>v)){alert(`نمرەی لە ${v} زیاتر لەم ستوونەدا هەیە. سەرەتا ڕاستی بکەرەوە.`);return render()}
  if(stage().st.some(s=>has(s.m[u.id]?.[f]))&&!confirm(`نمرە داخلکراوەکان وەک نمرەی لەسەر ${v} حیساب دەکرێن. بەردەوام بیت؟`))return render();
  (u.sc??={})[f]=v;send({op:"scale",id:u.id,f,v});render()}
@@ -364,7 +365,7 @@ function render(){
  if(view==6&&g){h=cardsView()}
  else if(view==7&&g){h=seatView()}
  else if(view==8){h=dropsView()}
- else if(view==5){h=`<div class="bar"><button onclick="addDept()">+ بەش</button><label>سنووری Drop (تێکڕای ساڵانە لەسەر ٥٠ کەمتر لە): <input inputmode="decimal" style="width:70px" value="${DROP}" onchange="setDrop(this.value)"></label></div>`
+ else if(view==5){h=`<div class="bar"><button onclick="addDept()">+ بەش</button><label>سنووری Drop (نمرەی تێکڕای ساڵانەی داخڵکراو کەمتر لە): <input inputmode="decimal" style="width:70px" value="${DROP}" onchange="setDrop(this.value)"></label></div>`
   +table("<tr><th>بەش</th><th>پاسۆرد</th><th>دەسەڵات: تێکڕا</th><th>خولی ١</th><th>خولی ٢</th></tr>",DB.depts.map((x,i)=>`<tr><td>${esc(x.name)}</td><td>${x.hasPw?"دانراوە ":"دانەنراوە "}<button onclick="setPw(${i})">${x.hasPw?"گۆڕین":"دانان"}</button></td>${["a","r1","r2"].map(f=>`<td><input type="checkbox" ${x.perm[f]?"checked":""} onchange="setPerm(${i},'${f}',this.checked)"></td>`).join("")}</tr>`).join(""))
   +`<div class="box"><b>گۆڕینی پاسۆردی ئەدمین</b><input type="password" id="n1" placeholder="پاسۆردی نوێ"><input type="password" id="n2" placeholder="دووبارە"><button onclick="changeAdmin()">گۆڕین</button></div>`
   +(d?`<div class="bar">بەشی هەڵبژێردراو: <button onclick="ren(dept(),'ناوی بەش:','renDept')">گۆڕینی ناوی بەش</button><button onclick="delDept()">سڕینەوەی بەش</button><button onclick="addStage()">+ قۆناغ</button>${g?`<button onclick="ren(stage(),'ناوی قۆناغ:','renStage')">گۆڕینی ناوی قۆناغ</button><button onclick="delStage()">سڕینەوەی قۆناغ</button>`:""}</div>`:"")}
@@ -372,7 +373,7 @@ function render(){
  else if(view==0){h=`<div class="hint">کۆد و ناو لە ئێکسڵەوە کۆپی بکە:<textarea id="bulk"></textarea></div><div class="bar"><button onclick="addBulk()">زیادکردنی لیست</button><button onclick="addStudent()">+ خوێندکار</button><button onclick="clearAll()">سڕینەوەی هەموو</button>${printBtn}</div><h2>${title}</h2>`
   +table("<tr><th>ژ</th><th>کۆد</th><th>ناوی خوێندکار</th><th class='hint'></th></tr>",g.st.map((s,i)=>`<tr><td>${i+1}</td><td><input class="cd" value="${esc(s.c)}" onchange="editSt(${i},'c',this.value)"></td><td><input class="nm" value="${esc(s.n)}" onchange="editSt(${i},'n',this.value)"></td><td class="hint"><button onclick="del(${i})">سڕینەوە</button></td></tr>`).join(""))}
  else if(view==1){h=`<div class="bar">وانە: <select onchange="sub=+this.value;render()">${opts(g.subs,sub)}</select>${adm?`<button onclick="addSub()">+ وانە</button><button onclick="renSubject()">گۆڕینی ناو</button><label>ECTS: <input inputmode="decimal" style="width:60px" value="${E(g.subs[sub]||{})||""}" onchange="setEcts(this.value)"></label><button onclick="delSub()">سڕینەوەی وانە</button>`:""}${printBtn}${adm?`<button onclick="exportXlsx()">Excel</button>`:""}</div>`
-  +(g.subs.length?`${adm?`<div class="bar">${[["a","تێکڕای ساڵانە"],["r1","کۆتایی خولی ١"],["r2","کۆتایی خولی ٢"]].map(([f,t])=>`<label>${t} لەسەر: <select onchange="setScale('${f}',+this.value)">${[50,100].map(v=>`<option ${scaleOf(g.subs[sub],f)==v?"selected":""}>${v}</option>`).join("")}</select></label>`).join("")}</div>`:""}<div class="hint">کۆی گشتی = تێکڕای ساڵانە (لەسەر ٥٠) + کۆتایی (لەسەر ٥٠). ئەوەی لەسەر ١٠٠ داخل دەکرێت دەکرێت بە نیوە. نمرەی دەیی ڕێگەپێدراوە (تا ٢ پۆینت، وەک 89.22). ستوونێک دەتوانرێت paste بکرێت.<br><b style="color:#b23a2b">ئەگەر تێکڕای ساڵانە (لەسەر ٥٠) لە ${DROP} کەمتر بێت: Drop، و نمرەی خولی ١ و ٢ داخل ناکرێت. ئەگەر لە خولی ٢یش کۆکە (لەگەڵ تێکڕا) لە ٥٠ کەمتر بێت: «ساڵی داهاتوو تەنها تاقیکردنەوە ئەنجام دەدات».</b></div><h2>${title} - ${esc(g.subs[sub].name)} ${E(g.subs[sub])?`<bdi>(${E(g.subs[sub])} ECTS)</bdi>`:""}</h2>`
+  +(g.subs.length?`${adm?`<div class="bar">${[["a","تێکڕای ساڵانە"],["r1","کۆتایی خولی ١"],["r2","کۆتایی خولی ٢"]].map(([f,t])=>`<label>${t} لەسەر: <select onchange="setScale('${f}',+this.value)">${[50,100].map(v=>`<option ${scaleOf(g.subs[sub],f)==v?"selected":""}>${v}</option>`).join("")}</select></label>`).join("")}</div>`:""}<div class="hint">کۆی گشتی = تێکڕای ساڵانە (لەسەر ٥٠) + کۆتایی (لەسەر ٥٠). ئەوەی لەسەر ١٠٠ داخل دەکرێت دەکرێت بە نیوە. نمرەی دەیی ڕێگەپێدراوە (تا ٢ پۆینت، وەک 89.22). ستوونێک دەتوانرێت paste بکرێت.<br><b style="color:#b23a2b">ئەگەر تێکڕای ساڵانە لە ${DROP} کەمتر بێت: Drop، و نمرەی خولی ١ و ٢ داخل ناکرێت. ئەگەر لە خولی ٢یش کۆکە (لەگەڵ تێکڕا) لە ٥٠ کەمتر بێت: «ساڵی داهاتوو تەنها تاقیکردنەوە ئەنجام دەدات».</b></div><h2>${title} - ${esc(g.subs[sub].name)} ${E(g.subs[sub])?`<bdi>(${E(g.subs[sub])} ECTS)</bdi>`:""}</h2>`
   +table(`<tr><th rowspan=2>ژ</th><th rowspan=2>کۆد</th><th rowspan=2>ناوی خوێندکار</th><th colspan=2>تێکڕای ساڵانە</th><th colspan=3>خولی ١</th><th colspan=3>خولی ٢</th></tr><tr><th>لەسەر ${scaleOf(g.subs[sub],"a")}</th><th>نووسین</th>${["r1","r2"].map(f=>`<th>کۆتایی /${scaleOf(g.subs[sub],f)}</th><th>کۆ /١٠٠</th><th>نووسین</th>`).join("")}</tr>`,
   g.st.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.c)}</td><td class="n">${esc(s.n)}</td>`+["a","r1","r2"].map((f,j)=>`<td><input class="num" inputmode="decimal" data-r="${i}" data-c="${j}" value="${mark(s,sub)[f]??""}" ${can(f)?"":"disabled"}></td>${j?`<td id="t${i}_${j}"></td>`:""}<td id="w${i}_${j}"></td>`).join("")+"</tr>").join("")):"<p>هیچ وانەیەک نییە.</p>")}
   else if(view==2){h=allView()}
